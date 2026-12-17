@@ -174,6 +174,19 @@ def doctor(_) -> int:
     ears = has("speech_recognition", "faster_whisper", "pyaudio")
     report(ears, "ears", "" if ears else config.install_hint("ears"), required=False)
     report(loaded["cortex"]["enabled"], "cortex", loaded["cortex"]["model"] or "no vision model set", required=False)
+    from starling import resources
+
+    hw = resources.detect()
+    budget = resources.plan(loaded, hw)
+    active = resources.SlotManager(budget.ram_ceiling_mb).active()
+    slot_note = ", ".join(f"{s.name} ({s.est_ram_mb} MiB)" for s in active) or "none"
+    report(
+        True,
+        "resources",
+        f"profile={budget.profile}, threads={budget.threads}/{hw.physical_cores}p, "
+        f"ram_ceiling={budget.ram_ceiling_mb}/{hw.ram_total_mb} MiB, gpu={budget.gpu_backend}, slots={slot_note}",
+        required=False,
+    )
     return 1 if bad else 0
 
 

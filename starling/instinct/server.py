@@ -9,14 +9,17 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from starling import config
+from starling import config, resources
 
 
 def main() -> None:
-    settings = config.load()["instinct"]
+    loaded = config.load()
+    settings = loaded["instinct"]
+    budget = resources.plan(loaded)
+    threads = settings["threads"] or budget.threads
     os.environ.setdefault("LAYA_MODELS", "english")
     os.environ.setdefault("LAYA_DEVICE", "cpu")
-    os.environ.setdefault("LAYA_THREADS", str(settings["threads"]))
+    os.environ.setdefault("LAYA_THREADS", str(threads))
     os.environ.setdefault("LAYA_IDLE_UNLOAD_SECONDS", str(settings["idle_unload_seconds"]))
 
     import uvicorn

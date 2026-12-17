@@ -1,8 +1,10 @@
 # Starling: agent notes
 
 A desktop agent: face, hands, a local decision model, and skills learned by imitation.
-Read [docs/STATUS.md](docs/STATUS.md) for what is verified and where it is weak, and
-[docs/ROADMAP.md](docs/ROADMAP.md) for what is proposed. The README is the user guide.
+Read [docs/STATUS.md](docs/STATUS.md) for what is verified and where it is weak,
+[docs/ROADMAP.md](docs/ROADMAP.md) for proposed work, and
+[docs/LOCAL_COMPANION_PLAN.md](docs/LOCAL_COMPANION_PLAN.md) for the step-by-step plan to build
+Starling's local companion brain, resource governor, memory, and voice. The README is the user guide.
 
 ## Commands
 
@@ -35,4 +37,5 @@ CI runs the live tests on Windows and on Linux under Xvfb, Python 3.11 and 3.13.
 - Every action path checks the stop signal. Keys and buttons are released even when halted.
 - Model output is checked and turned into a `Plan`, then passes the same risk check as typed commands.
 - Network use stays off by default. Voice transcribes locally unless the user picks otherwise.
-- Do not claim a learning improvement without a measured score on games that were not trained on.
+- Do not claim a learning or speed improvement without a measured result on target hardware or held-out games.
+- For companion, local LLM, voice, and resource-utilization work, follow [docs/LOCAL_COMPANION_PLAN.md](docs/LOCAL_COMPANION_PLAN.md) in order: benchmark before locking in defaults, and coordinate model slots so multi-GB models do not stack past available RAM.

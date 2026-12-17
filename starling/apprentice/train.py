@@ -10,6 +10,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from starling import config, resources
 from starling.apprentice.brain import Brain, load, save
 from starling.apprentice.space import brain_file, skill_dir
 
@@ -50,6 +51,8 @@ def train(name: str, epochs: int = 30, grow: int = 0, batch: int = 8, say: Calla
     if not data:
         raise SystemExit(f"Nothing to learn from yet. Show him first: starling teach {name}")
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cpu":
+        torch.set_num_threads(resources.plan(config.load()).threads)
     path = brain_file(name)
     brain = load(path) if path.exists() else Brain()
     if grow:

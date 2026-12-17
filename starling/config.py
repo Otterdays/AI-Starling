@@ -15,6 +15,8 @@ HOME = Path(os.environ.get("STARLING_HOME", Path.home() / ".starling"))
 CONFIG = HOME / "config.toml"
 SKILLS = HOME / "skills"
 SHOTS = HOME / "screenshots"
+CACHE = HOME / "cache"
+SLOTS = HOME / "slots.json"
 LOG_FILE = HOME / "starling.log"
 
 TEMPLATE = """\
@@ -33,7 +35,7 @@ key_seconds = [0.02, 0.09]   # pause between typed characters
 port = 8765
 confidence = 0.5             # below this he asks instead of acting
 idle_unload_seconds = 900    # give the model's memory back after this long unused
-threads = 8
+threads = 0                  # 0 = use [resources] profile
 
 [ears]
 enabled = false
@@ -52,6 +54,13 @@ confirm = "always"           # he asks before every step unless you change this
 [face]
 idle_tips = true
 scale = 1.0
+
+[resources]
+profile = "max"              # "max", "balanced" or "eco"
+ram_ceiling_mb = 0           # 0 = auto from system RAM, leaving headroom for the OS
+threads = 0                  # 0 = auto from CPU topology and profile
+gpu = "auto"                 # "auto", "cpu", "vulkan" or "cuda"
+cache_dir = ""               # blank = ~/.starling/cache (NVMe/disk tier)
 
 [apps]                       # extra names he can open, e.g. notes = "obsidian"
 """

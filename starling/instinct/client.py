@@ -12,7 +12,9 @@ import time
 import urllib.error
 import urllib.request
 
-from starling import config
+from starling import config, resources
+
+INSTINCT_EST_RAM_MB = 2800
 
 
 class InstinctError(RuntimeError):
@@ -55,12 +57,15 @@ class Instinct:
         if not self.installed():
             raise InstinctError(f"The decision model is not installed. Run: {config.install_hint('instinct')}")
         config.HOME.mkdir(parents=True, exist_ok=True)
+        slots = resources.SlotManager(resources.plan().ram_ceiling_mb)
+        slots.acquire("instinct", INSTINCT_EST_RAM_MB)
         with open(self.log_file, "ab") as log:
             process = subprocess.Popen(
                 [sys.executable, "-m", "starling.instinct.server"],
                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
             )  # fmt: skip
         self.pid_file.write_text(str(process.pid))
+        slots.acquire("instinct", INSTINCT_EST_RAM_MB, pid=process.pid)
         deadline = time.monotonic() + wait
         while time.monotonic() < deadline:
             if self.up():
@@ -68,10 +73,12 @@ class Instinct:
             if process.poll() is not None:
                 break
             time.sleep(0.5)
+        slots.release("instinct")
         raise InstinctError(f"The decision server did not start. See {self.log_file}")
 
     def stop(self) -> bool:
         """Stop the server we started. False if it was not running."""
+        resources.SlotManager(resources.plan().ram_ceiling_mb).release("instinct")
         if not self.pid_file.exists():
             return False
         pid = int(self.pid_file.read_text())

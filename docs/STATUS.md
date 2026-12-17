@@ -43,6 +43,59 @@ eight clips of this game, although the pictures carried the answer: a rule readi
 tray positions from the recorded frames scored F1 0.84 against the teacher's keys. Replacing
 the pooling with a spatial softmax fixed it.
 
+## Local inference benchmarks (Step 1)
+
+Measured with `python tools/bench_local.py` using `llama.cpp` `b13435` (Ubuntu x64 Vulkan build) on an
+Intel Core i5-1240P (4 P-cores / 8 E-cores, 16 logical threads, `avx2, avx_vnni, f16c, fma`),
+Intel Iris Xe integrated GPU (Vulkan), 7.5 GiB RAM, NVMe SSD, Linux.
+
+### `Qwen2.5-3B-Instruct` (`Q4_K_M`, 2.0 GiB) — `pp256` / `tg64` (2 reps)
+
+| Case | Backend | Threads | Prompt (tok/s) | Decode (tok/s) |
+| :--- | :--- | ---: | ---: | ---: |
+| CPU P-cores pinned | CPU (`ngl=0`) | 4 | 131.60 | 15.28 |
+| CPU P-threads pinned | CPU (`ngl=0`) | 8 | 141.55 | 15.56 |
+| CPU physical cores | CPU (`ngl=0`) | 12 | 129.11 | **16.11** |
+| CPU all logical | CPU (`ngl=0`) | 16 | 132.32 | 12.85 |
+| Vulkan full offload (Iris Xe) | Vulkan (`ngl=99`) | 4 | **149.97** | 8.88 |
+
+### `Qwen2.5-0.5B-Instruct` (`Q4_K_M`, 469 MiB) — `pp256` / `tg64` (2 reps)
+
+| Case | Backend | Threads | Prompt (tok/s) | Decode (tok/s) |
+| :--- | :--- | ---: | ---: | ---: |
+| CPU P-cores pinned | CPU (`ngl=0`) | 4 | 768.63 | **58.65** |
+| CPU P-threads pinned | CPU (`ngl=0`) | 8 | 747.30 | 48.83 |
+| CPU physical cores | CPU (`ngl=0`) | 12 | 655.15 | 41.65 |
+| CPU all logical | CPU (`ngl=0`) | 16 | 633.80 | 36.57 |
+| Vulkan full offload (Iris Xe) | Vulkan (`ngl=99`) | 4 | **1032.68** | 33.86 |
+
+### Speculative decoding via `llama-server` (`Qwen2.5-3B`, CPU `t=12`, 128 tokens)
+
+| Case | Prompt (tok/s) | Decode (tok/s) |
+| :--- | ---: | ---: |
+| Baseline (no draft) | 40.01 | **15.70** |
+| Draft `Qwen2.5-0.5B` (`td=4`) | 50.87 | 14.42 |
+| `ngram-mod` (no extra RAM) | 47.75 | 15.19 |
+
+**Takeaways for Step 2 defaults on this hardware class:**
+- **CPU decode beats Iris Xe Vulkan decode** on 0.5B–3B models (16.11 vs 8.88 tok/s on 3B); Vulkan
+  wins prompt prefill (+16% on 3B, +34% on 0.5B). Default `[resources]` should keep decode on CPU
+  physical cores (`t = physical_cores`, never all logical threads—16 threads dropped 3B decode by 20%).
+- **Skip draft-model speculative decoding for <=3B models on CPU:** the 0.5B draft model slowed 3B
+  decode from 15.70 to 14.42 tok/s while adding ~470 MiB of RAM pressure.
+
+### Resource governor profiles (Step 2) — live `llama-server` (`Qwen2.5-3B Q4_K_M`, 64-token reply)
+
+| Profile | Threads | Context | RAM ceiling (MiB) | Startup (s) | Prompt (tok/s) | Decode (tok/s) | Peak RSS (MiB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `max` | 12 | 4096 | 5741 | 2.36 | 42.21 | **18.01** | 332 |
+| `balanced` | 8 | 2048 | 4593 | 2.42 | 42.52 | 16.91 | 260 |
+| `eco` | 4 | 1024 | 3445 | 2.61 | 39.89 | 15.27 | 224 |
+
+Verified live slot eviction under `eco` (3445 MiB ceiling): acquiring a 2600 MiB `vision` slot while
+`companion` (2200 MiB) was running cleanly sent `SIGTERM` to `llama-server` (exit code 0) before
+exceeding the ceiling. Peak RSS reflects anonymous/KV memory while `mmap`'d weights stay in OS page cache.
+
 ## Weak spots worth a second look
 
 - **Timing.** In the recordings the teacher's keys match the picture best about 3 frames

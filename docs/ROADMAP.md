@@ -4,15 +4,20 @@ Nothing here is built. Items marked **wanted** were asked for; the design is a p
 
 ## Companion: chat, memory, voice (wanted)
 
-Make him feel like a someone, along the lines of Samantha in *Her*. He keeps the name Starling.
+Make him feel like a someone, along the lines of Jarvis or Samantha in *Her*. He keeps the name Starling.
 
-- Conversation through any OpenAI-compatible endpoint
-- Long-term memory stored on the user's computer, readable and erasable
-- A spoken voice, and a summon word that brings him forward and listens
-- Actions he proposes must pass the existing grammar and risk check
+**Direction:** local-first, using a Strata-inspired tiered resource strategy (CPU topology + integrated
+GPU where faster + bounded RAM + NVMe `mmap` and speculative drafting) with a `[resources]` profile
+dial (`max` -> `balanced` -> `eco`) so we start at full safe throttle and dial back as we find
+efficiencies. Users can still point `[companion]` at any remote OpenAI-compatible endpoint if they want.
 
-**Open decision:** which language model. A hosted one is far better but sends conversations
-and memories to a provider. A local one on an 8 GB laptop without a GPU is small and slow.
+See [LOCAL_COMPANION_PLAN.md](LOCAL_COMPANION_PLAN.md) for the full 5-step execution plan:
+
+1. **Hardware probe & local inference benchmark** (`llama.cpp` CPU AVX2 vs Vulkan iGPU, P-core threading, speculative drafting)
+2. **Resource governor & exclusive model slots** (`[resources]` profiles; avoid stacking Laya and the LLM in 8 GB RAM)
+3. **Local companion brain, action bridge & memory** (managed `127.0.0.1` server, readable/erasable `~/.starling/memory/`, actions routed through existing `Plan` + risk check + `halt`)
+4. **Local voice out & conversational loop** (offline TTS paired with `ears.py`, interruptible by `halt`)
+5. **Local vision goals, Wayland hands & action planning** (`cortex.py` on the local engine, Wayland desktop portals)
 
 ## Murmur: our own portable action planner (wanted; design not approved)
 
