@@ -150,7 +150,8 @@ def doctor(_) -> int:
 
     loaded = config.load()
     wayland = sys.platform.startswith("linux") and bool(os.environ.get("WAYLAND_DISPLAY"))
-    report(not wayland, "session", "Wayland blocks screen and input access. Log in with Xorg." if wayland else "")
+    fix = "Wayland blocks screen and input access. Log in to an Xorg desktop, such as Xfce."
+    report(not wayland, "session", fix if wayland else "")
     try:
         from starling.body.eyes import Eyes
 

@@ -43,6 +43,8 @@ He works without any account or API key. A vision model for multi-step goals is 
 ### Requirements
 
 - Windows, or Linux in an **Xorg** session. Wayland blocks programs from seeing the screen and pressing keys.
+  Some new releases, including Ubuntu 26.10, ship Wayland only. Install an Xorg desktop such as Xfce
+  (`sudo apt install xfce4 xorg`) and pick it on the login screen.
 - Python 3.11 or newer.
 - For the instinct: about 3 GB of free memory and a model download of about 850 MB on first use.
 
