@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Local state that must never be published: recordings show your screen
+*.npz
+*.pt
+*.log
+*.pid
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+Thumbs.db

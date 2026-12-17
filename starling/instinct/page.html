@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starling's instinct</title>
+<style>
+:root{--bg:#f4ecdd;--card:#fffaf0;--ink:#1b1730;--mute:#655f7a;--line:#d9cdb4;--acc:#4b3aa8;--on:#fffaf0;--bar:#ddd5f3;--err:#b3262e}
+@media(prefers-color-scheme:dark){:root{--bg:#100d20;--card:#1a1631;--ink:#f6edda;--mute:#aaa2c4;--line:#352e57;--acc:#f7b733;--on:#1b1730;--bar:#3a3168;--err:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:40px 16px 64px}h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.01em}
+p.sub{color:var(--mute);margin:8px 0 28px}label,.label{display:block;font-weight:600;margin:20px 0 6px}
+textarea,input,select{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+:is(textarea,input,select,button):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.q :is(input,select){background:var(--bg)}.row{display:grid;grid-template-columns:130px 1fr 40px;gap:8px}.q>input{margin-top:8px}
+button{font:inherit;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}button:disabled{opacity:.6;cursor:wait}.x{padding:0}
+.acts{display:flex;gap:8px;margin-top:14px}.res{margin-top:28px}.res h2{font-size:15px;margin:0 0 2px}
+.big{font-size:22px;font-weight:700;color:var(--acc);margin-bottom:6px;overflow-wrap:anywhere}
+.p{position:relative;padding:3px 9px;margin-top:3px;font-size:14px;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.p i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:4px}.p span{position:relative}
+.err{color:var(--err)}.meta{color:var(--mute);font-size:14px}
+@media(max-width:480px){.row{grid-template-columns:1fr 40px}.row input{grid-column:1/-1;grid-row:2}}
+</style></head><body><main>
+<h1>Starling's instinct</h1><p class="sub">The model he uses for quick judgments. It runs on this computer and sends your text nowhere.</p>
+<label for="s">Text to judge</label>
+<textarea id="s" rows="4">Hi, we were billed twice for March. Please refund the duplicate today or we will cancel our plan.</textarea>
+<div class="label">Questions</div><div id="qs"></div>
+<div class="acts"><button id="add">Add question</button><button class="go" id="run">Decide</button></div>
+<div class="res" id="out" aria-live="polite"></div>
+</main><script>
+const qs=document.getElementById('qs'),out=document.getElementById('out');
+function add(type='noul',text='',opts=''){const d=document.createElement('div');d.className='q';
+d.innerHTML=`<div class="row"><select aria-label="Question type"><option value="noul">Yes / no</option><option value="choice">Pick one</option><option value="score">Score</option></select><input aria-label="Question" placeholder="Your question"><button class="x" aria-label="Remove question">×</button></div><input aria-label="Options" placeholder="Options, comma separated (low to high for scores)">`;
+const sel=d.querySelector('select'),q=d.querySelector('.row input'),o=d.querySelector(':scope>input');
+sel.value=type;q.value=text;o.value=opts;const sync=()=>o.hidden=sel.value==='noul';sel.onchange=sync;sync();
+d.querySelector('.x').onclick=()=>d.remove();qs.append(d)}
+add('choice','Which department should handle this?','billing, technical, other');
+add('score','How urgent is this?','not urgent, soon, blocking');
+add('noul','Does the user threaten to cancel or leave?');
+document.getElementById('add').onclick=()=>add();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bars=(p,names)=>Object.entries(p).map(([k,v])=>`<div class="p"><i style="width:${v*100}%"></i><span>${esc(names?names[k]:k)}</span><span>${Math.round(v*100)}%</span></div>`).join('');
+document.getElementById('run').onclick=async e=>{const questions={},labels={};let bad='';
+[...qs.children].forEach((d,i)=>{const type=d.querySelector('select').value,text=d.querySelector('.row input').value.trim(),
+o=d.querySelector(':scope>input').value.split(',').map(x=>x.trim()).filter(Boolean);if(!text)return;
+if(type!=='noul'&&o.length<2)bad=`"${text}" needs at least 2 options.`;
+const k='q'+i;labels[k]=text;questions[k]={type,instructions:text};
+if(type==='choice')questions[k].criteria=Object.fromEntries(o.map(x=>[x,x]));if(type==='score')questions[k].criteria=o});
+if(bad||!Object.keys(questions).length){out.innerHTML=`<p class="err">${esc(bad||'Add a question first.')}</p>`;return}
+const go=e.currentTarget;go.disabled=true;out.innerHTML='<p class="meta">Deciding…</p>';const t=performance.now();
+try{const r=await fetch('/v1/systemone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:document.getElementById('s').value,questions})});
+const j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail));
+out.innerHTML=Object.entries(j.answers).map(([k,a])=>{let big,b='';
+if(a.type==='noul'){big=a.noul>=.5?'Yes':'No';b=bars({Yes:a.noul,No:1-a.noul})}
+else if(a.type==='choice'){big=a.choice;b=bars(a.probabilities)}
+else{const top=Object.keys(a.probabilities).reduce((x,y)=>a.probabilities[x]>a.probabilities[y]?x:y);big=a.legend[top];b=bars(a.probabilities,a.legend)}
+return `<div class="q"><h2>${esc(labels[k])}</h2><div class="big">${esc(big)}</div>${b}</div>`}).join('')+`<p class="meta">${Math.round(performance.now()-t)} ms</p>`}
+catch(x){out.innerHTML=`<p class="err">${esc(x.message)}</p>`}go.disabled=false};
+</script></body></html>

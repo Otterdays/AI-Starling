@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ai-starling"
+version = "1.0.0"
+description = "A desktop agent with a face, hands, a local decision model, and skills he learns by watching you."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Otterdays" }]
+keywords = ["agent", "desktop-companion", "imitation-learning", "local-ai", "computer-control"]
+classifiers = [
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+]
+dependencies = [
+  "mss>=10.2",
+  "numpy>=1.26",
+  "pillow>=10.0",
+  "pynput>=1.8.1",
+  "PySide6-Essentials>=6.7",
+]
+
+[project.optional-dependencies]
+instinct = ["laya[serve]==0.4.24"]
+apprentice = ["torch>=2.6"]
+ears = ["SpeechRecognition>=3.14", "faster-whisper>=1.1", "pyaudio>=0.2.14"]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+starling = "starling.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Otterdays/AI-Starling"
+
+[tool.hatch.build.targets.wheel]
+packages = ["starling"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E702"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
