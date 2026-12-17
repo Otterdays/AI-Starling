@@ -57,20 +57,19 @@ class Hands:
         steps = max(2, int(seconds / 0.012))
         bow = random.uniform(-0.06, 0.06) * distance
         normal_x, normal_y = -(y - start_y) / distance, (x - start_x) / distance
+        at = (start_x, start_y)
         for i in range(1, steps + 1):
             t = i / steps
             ease = t * t * (3 - 2 * t)
             arc = math.sin(math.pi * ease) * bow
+            self._check_grab(at)  # again, so a late grab is never overwritten
             at = self._inside(
                 start_x + (x - start_x) * ease + normal_x * arc,
                 start_y + (y - start_y) * ease + normal_y * arc,
             )
             self._mouse.position = at
             halt.pause(seconds / steps)
-            now = self.where()
-            if math.hypot(now[0] - at[0], now[1] - at[1]) > GRAB_PIXELS:
-                halt.halt("you took the mouse")
-            halt.check()
+            self._check_grab(at)
 
     def click(self, button: str = "left", count: int = 1) -> None:
         self._check_corner(*self.where())
@@ -119,6 +118,13 @@ class Hands:
 
     def _inside(self, x: float, y: float) -> tuple[int, int]:
         return min(max(round(x), self.left), self.right), min(max(round(y), self.top), self.bottom)
+
+    def _check_grab(self, expected: tuple[int, int]) -> None:
+        """Halt if the cursor is not where he last put it."""
+        now = self.where()
+        if math.hypot(now[0] - expected[0], now[1] - expected[1]) > GRAB_PIXELS:
+            halt.halt("you took the mouse")
+        halt.check()
 
     def _check_corner(self, x: int, y: int) -> None:
         if self.corner_stop and x in (self.left, self.right) and y in (self.top, self.bottom):

@@ -78,9 +78,24 @@ def test_the_mouse_arrives(hands):
 
 def test_grabbing_the_mouse_stops_him(hands):
     hands.glide_seconds = [1.5, 1.5]
-    threading.Timer(0.4, lambda: setattr(mouse.Controller(), "position", (320, 600))).start()
-    with pytest.raises(halt.Halted):
-        hands.move(900, 300)
+    done = threading.Event()
+
+    def your_hand():  # a real grab keeps pulling; one jump can fall between two of his steps
+        time.sleep(0.4)
+        yours = mouse.Controller()
+        for i in range(40):
+            if done.wait(0.02):
+                return
+            yours.position = (320 + i, 600)
+
+    puller = threading.Thread(target=your_hand)
+    puller.start()
+    try:
+        with pytest.raises(halt.Halted):
+            hands.move(900, 300)
+    finally:
+        done.set()
+        puller.join()
 
 
 def test_a_screen_corner_stops_him(hands):
@@ -132,6 +147,7 @@ def test_held_keys_reach_the_desktop_and_are_let_go():
     )
     listener.start()
     listener.wait()
+    time.sleep(0.5)  # Windows reports "ready" slightly before the hook hears anything
     fingers = Fingers()
     fingers.hold({"w"}, set())
     time.sleep(0.2)
