@@ -28,10 +28,13 @@ teacher and, through F9, the coach. Treat these as indications, not statistics.
 
 | Stage | Stars caught |
 | :--- | :--- |
-| Untrained | 17% |
 | No input at all | 28% |
 | After 3 minutes of demonstrations (1,236 frames x 3) | 39%, 47% |
 | After two correction rounds (394 more frames) | 72%, 83% |
+
+The 39% game and the first 47% run used sampling temperature 0.5; the corrected scores used 0.
+The game behind 47% scored the same at 0. An untrained score was only taken with the old network
+(17%), so it is left out.
 
 The coaching script is not in the repository, so these cannot yet be reproduced from a clone.
 

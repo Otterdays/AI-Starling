@@ -146,7 +146,6 @@ game of 36 stars he had not practiced:
 
 | Stage | Stars caught |
 | :--- | :--- |
-| Untrained | 17% |
 | Not moving at all | 28% |
 | Trained on three minutes of play | 39% and 47% |
 | After two rounds of F9 corrections | 72% and 83% |
