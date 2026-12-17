@@ -46,18 +46,34 @@ He works without any account or API key. A vision model for multi-step goals is 
   Some new releases, including Ubuntu 26.10, ship Wayland only. Install an Xorg desktop such as Xfce
   (`sudo apt install xfce4 xorg`) and pick it on the login screen.
 - Python 3.11 or newer.
+- On Debian or Ubuntu: `sudo apt install python3-venv libxcb-cursor0`.
 - For the instinct: about 3 GB of free memory and a model download of about 850 MB on first use.
 
 ### Install
 
+Linux:
+
 ```bash
 git clone https://github.com/Otterdays/AI-Starling
 cd AI-Starling
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # skip if you have an NVIDIA GPU
 pip install -e ".[instinct,apprentice]"
-starling doctor                    # says what works here, and how to fix what does not
-starling                           # wake him up
+starling doctor    # says what works here, and how to fix what does not
+starling           # wake him up
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/Otterdays/AI-Starling
+cd AI-Starling
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[instinct,apprentice]"
+starling doctor
+starling
 ```
 
 `pip install -e .` alone gives you the face, hands and typed commands without the large downloads.
@@ -159,6 +175,31 @@ starling do "goal: find the settings page and turn on dark mode"
 
 He asks before every step unless you change `confirm`.
 
+## Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `starling` | Puts him on your desktop (same as `starling wake`) |
+| `starling config` | Creates the settings file and prints its path |
+| `starling do "..."` | Carries out one command; `--yes` skips the questions |
+| `starling doctor` | Checks what works on this computer |
+| `starling instinct start`, `status`, `stop` | Runs the decision server |
+| `starling judge TEXT` | Asks the model `--yes`, `--pick` or `--score` questions; `--json` for raw output |
+| `starling play NAME` | Performs a skill; `--temp 0` is steadiest, `--seconds` sets a time limit |
+| `starling skills` | Lists what he has been taught |
+| `starling teach NAME` | Records you; `--seconds` sets a time limit |
+| `starling train NAME` | Learns from the recordings; `--epochs` (default 30), `--grow` |
+
+## Troubleshooting
+
+| Problem | Fix |
+| :--- | :--- |
+| `doctor` fails on session or eyes | You are on Wayland. Log in to an Xorg desktop |
+| Window does not open, error names `xcb-cursor0` | `sudo apt install libxcb-cursor0` |
+| He will not open an app | Add your own name for it under `[apps]` in the settings |
+| The model stays in memory after you quit | `starling instinct stop` (it also unloads after 15 idle minutes) |
+| Something else went wrong | Read `starling.log` and `instinct.log` in `~/.starling` |
+
 ## Safety and privacy
 
 He controls your real mouse and keyboard, so stopping him is easy:
@@ -236,4 +277,4 @@ The instinct runs [Laya](https://huggingface.co/convaiinnovations/laya), an Apac
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) · [Changelog](./CHANGELOG.md)
