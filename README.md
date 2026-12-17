@@ -277,4 +277,4 @@ The instinct runs [Laya](https://huggingface.co/convaiinnovations/laya), an Apac
 
 ## License
 
-[MIT](./LICENSE) · [Changelog](./CHANGELOG.md)
+[MIT](./LICENSE) · [Changelog](./CHANGELOG.md) · [Status](./docs/STATUS.md) · [Roadmap](./docs/ROADMAP.md)
