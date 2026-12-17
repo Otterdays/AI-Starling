@@ -1,6 +1,6 @@
 import pytest
 
-from starling import config
+from starling import config, halt
 from starling.body import apps
 from starling.body.ears import after_wake_word
 from starling.body.hands import parse_keys
@@ -70,3 +70,10 @@ def test_answers_read_as_plain_text():
 def test_every_command_parses():
     assert parser().parse_args(["train", "mining", "--grow", "384"]).grow == 384
     assert parser().parse_args(["do", "scroll", "down"]).words == ["scroll", "down"]
+
+
+def test_echoed_keys_are_only_dropped_on_linux(monkeypatch):
+    monkeypatch.setattr(halt.sys, "platform", "linux")
+    assert halt._echo(True) and not halt._echo(False)
+    monkeypatch.setattr(halt.sys, "platform", "win32")
+    assert not halt._echo(True)

@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 from collections.abc import Callable
 
@@ -61,13 +62,15 @@ def watch_hotkey(combo: str):
         keys = "+".join(k if len(k) == 1 else f"<{k}>" for k in combo.lower().split("+"))
         hotkey = keyboard.HotKey(keyboard.HotKey.parse(keys), lambda: halt("stop hotkey"))
 
-        # Not pynput's GlobalHotKeys: it ignores keys sent by software, and a stop
-        # from remote desktop or an on-screen keyboard has to count.
+        # Not pynput's GlobalHotKeys: on Windows it ignores keys sent by software, and a
+        # stop from remote desktop or an on-screen keyboard has to count.
         def press(key, injected=False) -> None:
-            hotkey.press(_plain(listener, key))
+            if not _echo(injected):
+                hotkey.press(_plain(listener, key))
 
         def release(key, injected=False) -> None:
-            hotkey.release(_plain(listener, key))
+            if not _echo(injected):
+                hotkey.release(_plain(listener, key))
 
         listener = keyboard.Listener(on_press=press, on_release=release)
         listener.start()
@@ -76,6 +79,13 @@ def watch_hotkey(combo: str):
     except Exception as exc:  # no display, or the OS refused the hook
         logger().error("stop hotkey unavailable: %s", exc)
         return None
+
+
+def _echo(injected: bool) -> bool:
+    """On X11 pynput also reports the keys he sends himself straight back to us, ahead
+    of the real events. A release echoed early would hide the combination you are
+    holding. The real events still arrive, so the echo is dropped."""
+    return injected and sys.platform.startswith("linux")
 
 
 def _plain(listener, key):
